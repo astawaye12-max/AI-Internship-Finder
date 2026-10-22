@@ -1,6 +1,11 @@
 /**
- * Interest → employer seed map (R9.3). A STARTING POINT, not a ceiling (R9.4):
- * open discovery via the keyword aggregator surfaces employers NOT listed here.
+ * Interest → employer seed map — SUPPLEMENTARY ONLY (R10.2).
+ *
+ * IMPORTANT: Broad, employer-agnostic discovery (the BroadSearchProvider, e.g.
+ * Adzuna) is the PRIMARY engine. This map only ADDS optional direct-board
+ * enrichment; it must NEVER gate or restrict which employers can be recommended.
+ * Removing this map entirely must not stop discovery (see test AT-19).
+ * The example employers below are illustrative, not a focus of the product.
  *
  * `sourceType` values are PROVISIONAL based on Oct-2026 research and MUST be
  * confirmed by `phase0/verify-employers.mjs` in a networked env, then finalized

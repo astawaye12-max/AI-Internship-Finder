@@ -25,35 +25,64 @@ fill the gap.
 | LinkedIn Jobs API | Partner approval only | — | — | Huge | No free self-serve API → **Rejected** |
 | Scraping arbitrary career pages | — | — | — | Varies | ToS/legal + maintenance risk → **Rejected for a student MVP** |
 
-### 1.2 Why Greenhouse + Lever are the strongest feasibility-test pair
-Both are **public, no-auth, read-only JSON APIs** returning real postings with real
-apply URLs directly from participating companies. They are therefore:
-- **Independent** of each other and of Adzuna's terms grey-area and of any key gating;
-- The fastest, most reliable way to satisfy "**retrieve real data from at least two
-  independent sources**" in Phase 0 (no signup needed);
-- A clean demonstration of the modular design (two adapters, one normalized output).
+### 1.1a CORE PRINCIPLE — Broad, employer-agnostic discovery is PRIMARY (R10)
+This is a **general-purpose** internship platform for students of **all majors**.
+The architecture is built **broad-first**:
+- A **broad-search provider** (a keyword/aggregator API that spans *many employers
+  the app never enumerates*) is the **primary discovery engine**. It is driven by the
+  student's resume/skills/interests/field — not by a fixed employer list — and can
+  surface companies the student has never heard of.
+- **Per-company board providers (Greenhouse, Lever) and any employer map are STRICTLY
+  SUPPLEMENTARY.** They enrich/confirm results and add direct-from-employer links, but
+  they NEVER determine or restrict which employers can be recommended.
+- The system understands **related occupations, transferable skills, and semantic
+  similarity** (R9) rather than exact-keyword matching alone.
+- The system **never fabricates postings** and **never claims complete market
+  coverage** — results are "real openings from our connected sources," explicitly
+  partial. (R10.5, N1)
 
-> **Scope note (Greenhouse/Lever):** these are **per-company** APIs — you query a
-> specific company's board token / slug, not a global search. The provider therefore
-> iterates a **curated, configurable list of companies** (stored in config, easily
-> extended) known to post internships, fetches their open roles, and filters to
-> internship-level postings. This keeps the app honest (real postings, real links)
-> and discipline-agnostic (the company list can include non-tech employers).
+### 1.2 Provider classes (broad-first)
+| Class | Providers | Role |
+|---|---|---|
+| **Broad discovery (PRIMARY)** | **Adzuna** (keyword aggregator, many employers) — primary; **JSearch/RapidAPI**, **Jooble**, **Careerjet** as alternatives (see §1.2a) | The main engine: employer-agnostic, resume/interest-driven search across many companies. |
+| **Supplementary direct boards** | **Greenhouse**, **Lever** (keyless public APIs); future **Workday/Ashby/SmartRecruiters** | Enrich/confirm + direct employer links for companies that happen to be on these ATSs. **Never gate** the result set. |
+| **Supplementary federal** | **USAJOBS** | Adds federal/Pathways internships. |
 
-### 1.3 Provider status & roles
-- **Greenhouse (enabled, no key):** clean public API; primary feasibility-test source.
-- **Lever (enabled, no key):** second independent clean source; with Greenhouse
-  satisfies the two-source requirement without credentials.
-- **Workday CXS (enabled, no key, per verified tenant):** unlocks big enterprises on
-  Workday (incl. PwC, Accenture); integrated conservatively only for tenants verified
-  in Task 0.1 (§1.5). Falls back to the aggregator if a tenant proves unreliable.
-- **Adzuna (conditional, key):** the **keyword aggregator** — strategically important
-  as the legitimate route to employers on 🔴/🟡 platforms (Deloitte/Avature,
-  Oracle, IBM, Microsoft, Google) and the main engine of **open discovery beyond the
-  seed map**. Still **disabled by default** pending the academic + personal-use terms
-  check (Task 0.3); where it stays off, Greenhouse/Lever/Workday still deliver real data.
-- **USAJOBS (enabled after free key):** supplementary federal internships. Private-sector
-  sources above mean the app never relies on USAJOBS alone (R3.12).
+> **Why Greenhouse/Lever can't be primary:** they are **per-company** APIs — you must
+> name a board token/slug; there is no global search. They are perfect *supplements*
+> (clean, keyless, real links) but cannot deliver employer-agnostic discovery on their
+> own. Hence a broad-search API is required for the core vision.
+
+### 1.2a Broad-search API evaluation (availability, use, cost, coverage — Oct 2026)
+| API | Access & cost | Coverage | Permitted use | Verdict |
+|---|---|---|---|---|
+| **Adzuna** | Free dev `app_id`+`app_key`; free tier commonly cited **~250–500 calls/month** (confirm at signup) | Broad aggregator, ~1.5M jobs, ~16 countries; `redirect_url` apply links | Free framing personal/non-commercial; academic/commercial under a **14-day validation** clause — grey area | ✅ **Primary** (reachable now; viable with aggressive caching) |
+| **JSearch (RapidAPI)** | Freemium; small free quota then paid | Very broad (Google-for-Jobs backed) | Commercial OK on paid tiers | 🟡 Strong alt — **currently blocked** in sandbox (needs allowlist) |
+| **Jooble REST API** | Free key but **500 requests LIFETIME** (not monthly); per-country key | Broad aggregator | Integration-oriented | 🟡 Backup/validation only — lifetime cap too small to run the app |
+| **Careerjet** | Pay-per-result (via Apify); 70 markets | Broad | Paid | 🟡 Paid fallback |
+| Coresignal / TheirStack / Bright Data | Paid (and mostly blocked) | Very broad / LinkedIn-grade | Commercial | ❌ Out of budget for a student MVP |
+
+**Recommendation:** **Adzuna as the primary broad-discovery engine**, behind a
+`BroadSearchProvider` interface so **JSearch or Jooble can be swapped/added** without
+touching matching/UI (R-MOD). Caching + debounce keep us inside Adzuna's free cap;
+if Adzuna's terms prove unsuitable for ongoing personal use, JSearch (once allowlisted)
+is the designated replacement. Greenhouse/Lever remain as supplementary enrichment.
+
+### 1.3 Provider status & roles (broad-first)
+- **Adzuna (PRIMARY broad discovery; key, conditional on terms):** the main engine of
+  employer-agnostic discovery. Reachable now (verified Phase 0). Enabled once a free key
+  is added and the academic/personal-use terms are confirmed (Task 0.1/0.3). If unsuitable,
+  JSearch/Jooble replace it via the same interface.
+- **Greenhouse (SUPPLEMENTARY, no key):** clean public API; enriches results for companies
+  on Greenhouse. Verified reachable + returning real intern listings (Phase 0).
+- **Lever (SUPPLEMENTARY, no key):** same, for Lever companies. Verified reachable (Phase 0).
+- **USAJOBS (SUPPLEMENTARY after free key):** federal internships.
+- **Workday CXS / SmartRecruiters (OPTIONAL future supplements):** only if a specific
+  employer warrants it and the source is verified legitimate/reliable; **never** required
+  for coverage. (Workday currently blocked in sandbox.)
+
+> The old framing ("Adzuna conditional/disabled-by-default; Greenhouse/Lever as backbone")
+> is **superseded**: broad discovery is now primary and the employer map is supplementary.
 
 > ### ⚠️ Honesty notes (you asked me to verify before claiming anything)
 > 1. **Terms pages couldn't be auto-read.** Adzuna, USAJOBS, Greenhouse, Lever, and
@@ -62,12 +91,23 @@ apply URLs directly from participating companies. They are therefore:
 >    not a verbatim read. Task 0.1 re-confirms each provider's **and each Workday
 >    tenant's** terms from the authoritative page before that source is enabled, and
 >    records the verified per-employer `sourceType` into §1.5.
-> 2. **No live test was possible from this build sandbox.** The sandbox is
->    `INTEGRATIONS_ONLY` (no external network) — a live `curl` to Greenhouse/Lever
->    returned connection code `000`. The **actual** two-source live feasibility test
->    (Phase 0) therefore runs in **your** internet-connected dev environment via a
->    provided script (Task 0.2); results get recorded back into this doc.
-> 3. **Adzuna caveat** stands — hence it is conditional/disabled-by-default.
+> 2. **Phase 0 live results (VERIFIED, Oct 2026) — now run in an allowlisted env:**
+>    - ✅ **Greenhouse** reachable: **1,819 real postings** across 3 boards, 63
+>      intern-level, resolving apply links (e.g., Stripe "Data Analyst, Intern").
+>    - ✅ **Lever** reachable: **299 real postings** @ Palantir, 80 intern-level,
+>      resolving links. **Core two-source assertion PASSED.**
+>    - ✅ **Adzuna reachable** (returned its own error page without a key → connection
+>      OK; needs free `app_id`/`app_key`).
+>    - ✅ **USAJOBS reachable** (Akamai 403 → 401 with headers → needs free key).
+>    - ✅ **Gemini reachable** (`PERMISSION_DENIED` → needs API key). ✅ **npm reachable.**
+>    - ❌ **Blocked by egress proxy (403 CONNECT / 000):** Workday
+>      (`*.myworkdayjobs.com`), **JSearch/RapidAPI**, Arbeitnow, Remotive, Findwork,
+>      The Muse, and SmartRecruiters' global search host.
+> 3. **Adzuna academic/personal-use caveat still stands** and its exact free monthly
+>    cap remains "confirm at signup" (ToS page blocks automated reads). Adzuna is now
+>    the **primary broad-discovery** source but its enablement is still gated on the
+>    terms check (Task 0.1/0.3); JSearch is the designated replacement if needed
+>    (requires allowlisting `jsearch.p.rapidapi.com`).
 
 ### 1.4 How real data is obtained & tested
 - **Obtained:** backend `SearchService` fans out to enabled providers in parallel,
@@ -77,10 +117,16 @@ apply URLs directly from participating companies. They are therefore:
   provider (zero network, deterministic). **Phase 0 live smoke test** (run locally)
   proves ≥2 independent sources return real listings with resolving links (AT-1, AT-2).
 
-### 1.5 Per-employer source verification — DO NOT assume Greenhouse/Lever (R9.5)
-A critical correction surfaced during research (Oct 2026): **the author's target
-enterprise employers mostly do NOT use Greenhouse/Lever.** Each employer's real
-posting source was verified and classified by how legitimately/reliably it can be read.
+### 1.5 Per-employer source verification — for the SUPPLEMENTARY layer only (R9.5)
+> **Scope correction:** per-employer integration is now **supplementary** — broad
+> discovery (§1.1a–1.3) is primary and does NOT depend on this table. This section
+> governs *only* the optional direct-board enrichment layer. The example employers
+> below are illustrative; the platform is **general-purpose and employer-agnostic**,
+> and must never be restricted to these names.
+
+Research (Oct 2026) confirmed: **you cannot assume an employer uses Greenhouse/Lever.**
+When we *do* add a direct board for enrichment, its real source must be verified and
+classified by how legitimately/reliably it can be read.
 
 | Employer | Verified posting source | Access classification | Integration path |
 |---|---|---|---|
@@ -120,15 +166,18 @@ posting source was verified and classified by how legitimately/reliably it can b
 - **Phase 0 Task 0.1 verifies each seeded employer's source for real** and records the
   `sourceType` back into this table before any employer is queried directly.
 
-### 1.6 Open discovery — the map is a seed, not a ceiling (R9.3–R9.4)
-- **Keyword providers return many employers automatically:** querying Adzuna (and
-  USAJOBS) with expanded titles surfaces relevant roles at companies **not** in the
-  seed map — the primary mechanism for discovery beyond the curated list.
-- **Extensible map:** new employers (with a verified `sourceType`) can be appended to
-  config without code changes (R-MOD); the map grows over time.
-- **Discipline-agnostic:** the map is seeded with the author's consulting/cloud/cyber
-  interests but the schema and discovery mechanism are general — e.g., nursing →
-  hospital systems (often on Workday/iCIMS → aggregator), accounting → firms, etc.
+### 1.6 Broad discovery is the ceiling-free default; the map only supplements (R10)
+- **Broad provider returns many employers automatically:** the primary engine (Adzuna,
+  driven by the student's resume/skills/interests) surfaces real roles at companies
+  **never enumerated by the app** — including ones the student has never heard of. This
+  is the default path for every student, every major.
+- **The employer map adds, never subtracts:** direct-board employers can only *add*
+  extra results/links; removing the entire map must not remove a student's ability to
+  discover internships. A regression test asserts broad discovery works with an **empty
+  employer map** (AT-19).
+- **Discipline-agnostic by construction:** because discovery is keyword/semantic over a
+  broad aggregator, nursing, accounting, communications, etc. all work without any
+  curated employer list for their field.
   Students in any field benefit from keyword-based open discovery even with an empty
   employer map for their area.
 

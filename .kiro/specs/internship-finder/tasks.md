@@ -6,19 +6,19 @@
 
 ## Phase 0 — Multi-Provider Feasibility & Setup (de-risk before building)
 > **Goal of this phase:** prove we can retrieve **real internship data from at least
-> two independent sources** before committing to full implementation, and lay down the
-> modular provider abstraction. Note: this build sandbox has **no external network**
-> (`INTEGRATIONS_ONLY`), so the live test runs in the user's dev environment.
-- [ ] **0.1** **Confirm each provider's terms/restrictions** from the authoritative page: Greenhouse (public GET, no auth), Lever (public postings), Workday CXS (per-tenant site terms), USAJOBS (free key + fair use), Adzuna (academic + personal-use allowed?). Record outcomes in design §1. Adzuna stays disabled until confirmed. _(user decision #8, R3)_
-- [ ] **0.1b** **Per-employer source verification (R9.5):** for each seeded employer (PwC, Deloitte, Accenture, IBM, Capgemini, AWS, Microsoft, Google, Oracle), verify its **real** posting source + `sourceType` (greenhouse/lever/workday/aggregator-only/unsupported) and record into design §1.5. Confirm Workday tenants for PwC/Accenture; confirm Deloitte/Oracle have no reliable public API → aggregator/omit. _(user decision, AT-17)_
-- [ ] **0.2** **Two-source live feasibility test (the key Phase-0 proof):** a standalone script hits **Greenhouse** and **Lever** public endpoints for known companies, prints real titles + apply URLs, and asserts both return ≥1 internship with a resolving link. **Additionally** probe one **Workday** tenant (e.g., Accenture) to confirm the CXS endpoint returns real postings. Capture responses as **fixtures**. _(AT-1, AT-2)_
-- [x] **0.3** Define the `JobProvider` interface + normalized `Listing` + `ProviderRegistry` + employer-map schema with `sourceType` (the extension points). _(R-MOD, R9.3)_ — **done** in `shared/` (type-checked strict).
-- [ ] **0.4** Implement `GreenhouseProvider` + `LeverProvider` (keyless) behind the interface; map raw → `Listing`; unit-test against the Phase-0 fixtures. _(R3.1, R3.2, R3.10, AT-1c)_
-- [ ] **0.5** Scaffold frontend (Vite+React+TS+Tailwind) and Express/TS proxy skeleton with `.env` + `/api/health`; confirm keys never reach client; add Gemini env config (optional). _(stack §2, N2, AT-10, AT-18)_
-- [ ] **0.6** Register USAJOBS free key; implement `UsaJobsProvider`; record real rate limits in design §1. _(R3.1, N4)_
-- [ ] **0.7** Implement `AdzunaProvider` (keyword aggregator; disabled by default) + enable/disable config; document the Adzuna terms outcome from 0.1. This is the open-discovery + 🔴/🟡-enterprise route. _(R-MOD, R3, R9.4)_
-- [ ] **0.8** Verify hosting: deploy hello-world backend (Render) + frontend (Netlify/Vercel); confirm cold-start; note in README. _(design §7, AT-11)_
-- [ ] **0.9** **Report Phase-0 findings to the user** (feasibility confirmed, which sources returned real data, verified per-employer sources, caveats) **before full implementation.**
+> two independent sources** AND a viable **broad, employer-agnostic discovery**
+> strategy before committing to full implementation, and lay down the modular provider
+> abstraction. Live tests run in the allowlisted networked env.
+- [x] **0.2** **Two-source live feasibility test (core Phase-0 proof):** standalone script hits Greenhouse + Lever and asserts real intern listings with resolving links. — **PASSED** (Greenhouse 1,819 postings/63 intern; Lever 299/80 intern; links resolve). Workday probe **blocked** by proxy.
+- [x] **0.2b** **Reachability diagnosis:** mapped each domain to reachable vs proxy-blocked. Reachable: Greenhouse, Lever, Adzuna, USAJOBS, Gemini, npm. Blocked (403/000): Workday, JSearch/RapidAPI, Arbeitnow, Remotive, Findwork, The Muse, SmartRecruiters global. Recorded in design §1 honesty note #2.
+- [x] **0.2c** **Broad-search API evaluation (R10):** availability/use/cost/coverage of Adzuna + alternatives (JSearch, Jooble, Careerjet, paid providers) → design §1.2a. **Adzuna selected as primary broad provider** (reachable; free key; swappable interface); JSearch designated replacement (needs allowlist).
+- [x] **0.3** Define the `JobProvider` interface + normalized `Listing` + `ProviderRegistry` + employer-map schema (the extension points). _(R-MOD)_ — **done** in `shared/` (type-checked strict).
+- [ ] **0.1** **Confirm provider terms** from authoritative pages: Greenhouse, Lever, USAJOBS (free key + fair use), **Adzuna (academic + ongoing personal use allowed?)**. Record in design §1. Adzuna enabled once terms OK + key present. _(R3, R10)_
+- [ ] **0.4** Define the **`BroadSearchProvider`** interface (employer-agnostic query → `Listing[]`) + implement `AdzunaProvider` behind it; capture fixtures. Implement `GreenhouseProvider` + `LeverProvider` as **supplementary**. _(R10.1, R10.2, R10.7, AT-1c)_
+- [ ] **0.5** Scaffold frontend (Vite+React+TS+Tailwind) + Express/TS proxy with `.env` + `/api/health`; confirm keys never reach client; wire Gemini env (optional). _(stack §2, N2, AT-10, AT-18)_
+- [ ] **0.6** Obtain Adzuna free key; confirm **actual monthly call cap**; record in design §1.2a/§9. Obtain USAJOBS key; implement `UsaJobsProvider`. _(N4, R3)_
+- [ ] **0.7** Verify hosting: deploy hello-world backend (Render) + frontend (Netlify/Vercel); confirm cold-start; note in README. _(design §7, AT-11)_
+- [x] **0.9** **Report Phase-0 findings to the user** before full implementation. — this report delivered; **awaiting broad-strategy approval before Phase 1.**
 
 ## Phase 1 — Student Profile (discipline-agnostic)
 - [ ] **1.1** `ProfileForm` with discipline-agnostic fields + examples (not tech-only). _(R1.1–R1.3, R-PERS)_
