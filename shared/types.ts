@@ -9,8 +9,14 @@
  * engine/providers comes AFTER Phase 0 results are reviewed.
  */
 
-export type ProviderId = 'greenhouse' | 'lever' | 'workday' | 'usajobs' | 'adzuna';
-// Future drop-in adapters (same JobProvider interface): 'ashby' | 'smartrecruiters'
+export type ProviderId =
+  | 'jsearch' // PRIMARY broad discovery (RapidAPI free tier) — R10/R11
+  | 'greenhouse' // supplementary (free, keyless)
+  | 'lever' // supplementary (free, keyless)
+  | 'usajobs' // supplementary (free key, federal)
+  | 'adzuna' // DISABLED optional adapter only (paid risk) — not used by default
+  | 'workday';
+// Future drop-in adapters (same JobProvider interface): 'ashby' | 'smartrecruiters' | 'jooble'
 
 /** How a seeded employer's real postings are legitimately accessed (design §1.5). */
 export type EmployerSourceType =

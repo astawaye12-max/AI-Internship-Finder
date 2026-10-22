@@ -25,13 +25,29 @@ fill the gap.
 | LinkedIn Jobs API | Partner approval only | — | — | Huge | No free self-serve API → **Rejected** |
 | Scraping arbitrary career pages | — | — | — | Varies | ToS/legal + maintenance risk → **Rejected for a student MVP** |
 
+### 1.0 COST PRINCIPLE — $0 operating cost, no surprise charges (R11)
+The platform MUST run at **$0 operating cost** and MUST NEVER silently upgrade to a
+paid tier or trigger unexpected charges. Concretely:
+- **Primary broad provider = JSearch FREE (BASIC) tier**, chosen over Adzuna's paid
+  £8/month plan. **Subscribe with NO credit card** → RapidAPI cannot bill overage;
+  requests beyond quota fail with `429` instead of charging (RapidAPI: a card is only
+  required when a plan has an overage fee you've agreed to).
+- The app enforces its **own hard budget** (monthly + daily call caps) and stops
+  calling before the quota is reached — a second, code-level guarantee independent of
+  the dashboard setting.
+- All other providers (Greenhouse, Lever, USAJOBS) are **free/keyless** with no
+  meaningful per-call cost, and carry most of the load so JSearch is used sparingly.
+- **No paid provider is ever enabled by default.** Adzuna remains in the codebase as a
+  disabled, optional adapter only.
+
 ### 1.1a CORE PRINCIPLE — Broad, employer-agnostic discovery is PRIMARY (R10)
 This is a **general-purpose** internship platform for students of **all majors**.
 The architecture is built **broad-first**:
 - A **broad-search provider** (a keyword/aggregator API that spans *many employers
   the app never enumerates*) is the **primary discovery engine**. It is driven by the
   student's resume/skills/interests/field — not by a fixed employer list — and can
-  surface companies the student has never heard of.
+  surface companies the student has never heard of. **This is now JSearch's free tier**
+  (the $0 choice), not Adzuna.
 - **Per-company board providers (Greenhouse, Lever) and any employer map are STRICTLY
   SUPPLEMENTARY.** They enrich/confirm results and add direct-from-employer links, but
   they NEVER determine or restrict which employers can be recommended.
@@ -41,48 +57,79 @@ The architecture is built **broad-first**:
   coverage** — results are "real openings from our connected sources," explicitly
   partial. (R10.5, N1)
 
-### 1.2 Provider classes (broad-first)
+### 1.2 Provider classes (broad-first, $0)
 | Class | Providers | Role |
 |---|---|---|
-| **Broad discovery (PRIMARY)** | **Adzuna** (keyword aggregator, many employers) — primary; **JSearch/RapidAPI**, **Jooble**, **Careerjet** as alternatives (see §1.2a) | The main engine: employer-agnostic, resume/interest-driven search across many companies. |
-| **Supplementary direct boards** | **Greenhouse**, **Lever** (keyless public APIs); future **Workday/Ashby/SmartRecruiters** | Enrich/confirm + direct employer links for companies that happen to be on these ATSs. **Never gate** the result set. |
-| **Supplementary federal** | **USAJOBS** | Adds federal/Pathways internships. |
+| **Broad discovery (PRIMARY, free)** | **JSearch / RapidAPI BASIC (free, no card)** — primary; Jooble as occasional supplement; **Adzuna disabled (paid risk)** | The main engine: employer-agnostic, resume/interest-driven search across many companies — used **sparingly** behind aggressive caching. |
+| **Supplementary direct boards (free)** | **Greenhouse**, **Lever** (keyless public APIs); future **Ashby/SmartRecruiters** | Carry most of the load (no quota). Enrich + direct employer links. **Never gate** the result set. |
+| **Supplementary federal (free)** | **USAJOBS** | Adds federal/Pathways internships; free key. |
 
 > **Why Greenhouse/Lever can't be primary:** they are **per-company** APIs — you must
-> name a board token/slug; there is no global search. They are perfect *supplements*
-> (clean, keyless, real links) but cannot deliver employer-agnostic discovery on their
-> own. Hence a broad-search API is required for the core vision.
+> name a board token/slug; there is no global search. Perfect *supplements* (clean,
+> keyless, real links) but can't deliver employer-agnostic discovery alone. Hence a
+> broad-search API is required for the core vision — and JSearch's free tier is the
+> $0 way to get it.
 
 ### 1.2a Broad-search API evaluation (availability, use, cost, coverage — Oct 2026)
 | API | Access & cost | Coverage | Permitted use | Verdict |
 |---|---|---|---|---|
-| **Adzuna** | Free dev `app_id`+`app_key`; free tier commonly cited **~250–500 calls/month** (confirm at signup) | Broad aggregator, ~1.5M jobs, ~16 countries; `redirect_url` apply links | Free framing personal/non-commercial; academic/commercial under a **14-day validation** clause — grey area | ✅ **Primary** (reachable now; viable with aggressive caching) |
-| **JSearch (RapidAPI)** | Freemium; small free quota then paid | Very broad (Google-for-Jobs backed) | Commercial OK on paid tiers | 🟡 Strong alt — **currently blocked** in sandbox (needs allowlist) |
-| **Jooble REST API** | Free key but **500 requests LIFETIME** (not monthly); per-country key | Broad aggregator | Integration-oriented | 🟡 Backup/validation only — lifetime cap too small to run the app |
-| **Careerjet** | Pay-per-result (via Apify); 70 markets | Broad | Paid | 🟡 Paid fallback |
-| Coresignal / TheirStack / Bright Data | Paid (and mostly blocked) | Very broad / LinkedIn-grade | Commercial | ❌ Out of budget for a student MVP |
+| **JSearch (RapidAPI)** | **BASIC free tier (~200 req/month; confirm on dashboard)**; **no credit card → cannot incur overage** (429 instead). Paid tiers exist but are never enabled. | Very broad (Google-for-Jobs backed: LinkedIn, Indeed, Glassdoor, ZipRecruiter…) | Free tier usable for personal/non-commercial MVP | ✅ **PRIMARY ($0)** — viable for personal use *with* caching + budget caps (see §1.0, §2a). Needs sandbox allowlist. |
+| **Greenhouse / Lever** | **Free, keyless, no quota** | Per-company (many companies) | Public read-only | ✅ Supplementary workhorses (free) |
+| **USAJOBS** | Free key | US federal | Registered use | ✅ Supplementary (free) |
+| **Jooble REST API** | Free key but **500 requests LIFETIME** | Broad aggregator | Integration-oriented | 🟡 Occasional supplement/validation only |
+| **Adzuna** | Free dev tier is **tiny / time-boxed**; sustained use effectively needs the **£8/month** plan | Broad aggregator | Academic/commercial grey area | ❌ **Rejected — violates $0 goal.** Kept as a disabled optional adapter only. |
+| Careerjet / Coresignal / TheirStack / Bright Data | Paid | Broad→premium | Commercial | ❌ Out of budget |
 
-**Recommendation:** **Adzuna as the primary broad-discovery engine**, behind a
-`BroadSearchProvider` interface so **JSearch or Jooble can be swapped/added** without
-touching matching/UI (R-MOD). Caching + debounce keep us inside Adzuna's free cap;
-if Adzuna's terms prove unsuitable for ongoing personal use, JSearch (once allowlisted)
-is the designated replacement. Greenhouse/Lever remain as supplementary enrichment.
+> **Decision (per owner, $0 target):** **JSearch free tier is the primary broad
+> provider; Adzuna's paid plan is rejected.** The `BroadSearchProvider` interface keeps
+> this swappable if JSearch's free tier changes (R-MOD).
 
-### 1.3 Provider status & roles (broad-first)
-- **Adzuna (PRIMARY broad discovery; key, conditional on terms):** the main engine of
-  employer-agnostic discovery. Reachable now (verified Phase 0). Enabled once a free key
-  is added and the academic/personal-use terms are confirmed (Task 0.1/0.3). If unsuitable,
-  JSearch/Jooble replace it via the same interface.
+**Recommendation:** **JSearch free tier as the primary broad-discovery engine**, behind
+a `BroadSearchProvider` interface so **Jooble (or another free source) can be swapped in**
+without touching matching/UI (R-MOD). Aggressive caching + a hard call budget keep us
+inside the free quota at $0; Greenhouse/Lever/USAJOBS (free) carry most of the load.
+
+### 1.2b Is ~200 JSearch requests/month enough? (capacity analysis, R11)
+**Verdict: sufficient for a single-user personal MVP *with* caching; NOT for a
+high-traffic public deployment.** The math:
+- **Naive** (1 live call per search): 200/month ≈ **6–7 searches/day** — fine for one
+  student job-hunting, far too little for many concurrent users.
+- **With caching** (TTL ~12–24h, keyed by `query+location`): repeated/refined searches
+  hit cache at **0 cost**. One real student session of ~10–20 refinements typically
+  needs only **3–8 live calls**; most days reuse cache → **well under 200/month**.
+- **Load-shifting:** Greenhouse/Lever/USAJOBS (free, no quota) are queried *first/also*,
+  so JSearch is reserved for genuine broad keyword discovery — further stretching quota.
+- **Honest limitation:** this comfortably serves the author + a few classmates. A broadly
+  public launch would exhaust 200/month; at that point swap/add a free provider via the
+  interface (no rewrite). We **never** auto-upgrade to paid.
+
+**Mitigations making 200/month work (all required — R11):**
+1. Server-side TTL cache (default 24h) keyed by normalized query+location.
+2. Deduplication so one broad call serves multiple field-queries where possible.
+3. **Hard monthly + daily budget** enforced in code; at the cap, JSearch is skipped and
+   the app falls back to the free supplementary providers + cache (never an error, never
+   a charge).
+4. Request coalescing/debounce so rapid re-searches don't each spend a call.
+5. Query minimization: broaden one call rather than many narrow ones.
+
+### 1.3 Provider status & roles (broad-first, $0)
+- **JSearch (PRIMARY broad discovery; free BASIC, no card):** employer-agnostic engine,
+  used sparingly behind caching + a hard budget. Needs sandbox allowlist of
+  `jsearch.p.rapidapi.com`. Swappable via `BroadSearchProvider` if the free tier changes.
 - **Greenhouse (SUPPLEMENTARY, no key):** clean public API; enriches results for companies
   on Greenhouse. Verified reachable + returning real intern listings (Phase 0).
 - **Lever (SUPPLEMENTARY, no key):** same, for Lever companies. Verified reachable (Phase 0).
 - **USAJOBS (SUPPLEMENTARY after free key):** federal internships.
+- **Adzuna (DISABLED — paid risk):** present as an optional adapter only; never enabled
+  by default because sustained use needs the £8/month plan, which violates the $0 goal.
 - **Workday CXS / SmartRecruiters (OPTIONAL future supplements):** only if a specific
   employer warrants it and the source is verified legitimate/reliable; **never** required
   for coverage. (Workday currently blocked in sandbox.)
 
-> The old framing ("Adzuna conditional/disabled-by-default; Greenhouse/Lever as backbone")
-> is **superseded**: broad discovery is now primary and the employer map is supplementary.
+> Framing evolution: Phase 0 first treated Greenhouse/Lever as the backbone, then made
+> broad discovery primary with **Adzuna**. Per the owner's **$0 decision**, the primary
+> broad provider is now **JSearch's free tier**; Adzuna's paid plan is rejected. The
+> modular `BroadSearchProvider` interface makes this a config/adapter change, not a rewrite.
 
 > ### ⚠️ Honesty notes (you asked me to verify before claiming anything)
 > 1. **Terms pages couldn't be auto-read.** Adzuna, USAJOBS, Greenhouse, Lever, and
@@ -468,16 +515,20 @@ is expectedly slow. **Projected MVP hosting cost: $0**, with the honest caveats 
 - Apply links: `rel="noopener noreferrer"`, new tab. Privacy notice in UI.
 
 ## 9. Cost Summary (honest)
-- **Greenhouse:** $0 — public, no-auth, read-only. No account, no key.
-- **Lever:** $0 — public, no-auth, read-only. No account, no key.
-- **Workday CXS:** $0 — keyless; per verified tenant, read-only, used conservatively (§1.5).
+> **Hard target: $0/month. No paid provider is enabled by default; the app never
+> auto-upgrades or incurs overage (R11).**
+- **JSearch (PRIMARY broad):** $0 on the **BASIC free tier (~200 req/month)**.
+  **Subscribe with NO credit card** → RapidAPI cannot charge overage (requests over
+  quota return `429`). App also enforces its own hard monthly/daily budget. Sufficient
+  for personal use *with caching* (§1.2b).
+- **Greenhouse / Lever:** $0 — public, no-auth, keyless, no quota. Carry most load.
 - **USAJOBS:** $0 — free key; US federal internships.
-- **Adzuna:** $0 on free developer access **within caps**, but **conditional/disabled
-  by default** pending the academic + personal-use terms check (§1.3, Task 0.3).
-- **LLM (optional):** $0 on a free tier (e.g., Gemini free tier ~15 req/min, ~1,000
-  req/day as researched Oct 2026). AI is optional, so a $0 no-AI mode always exists.
+- **Adzuna:** **not used** — sustained use needs £8/month, which violates the $0 goal.
+  Disabled optional adapter only.
+- **LLM (optional):** $0 on Gemini free tier (deterministic fallback always exists, so
+  $0 no-AI mode is guaranteed).
 - **Hosting:** $0 on Netlify/Vercel + Render free, with cold-start + bandwidth caveats.
-- **Total MVP running cost: $0.** Crucially, **two independent sources (Greenhouse +
-  Lever) are free and keyless**, so the app delivers real data even if Adzuna stays
-  disabled and before any key is obtained — the design no longer depends on any single
-  provider or on resolving the Adzuna caveat.
+- **Total MVP running cost: $0.** The free keyless sources (Greenhouse + Lever + USAJOBS)
+  guarantee real data even if JSearch's quota is spent, so the app degrades gracefully to
+  $0 sources rather than ever charging. **Overage is structurally impossible without a
+  card on file; the code budget is a second safeguard.**

@@ -103,6 +103,18 @@ Requirements use user-story + EARS-style phrasing. "The system" = the Internship
 7. **Swappable broad provider:** the broad-search source SHALL sit behind an interface so an alternative (e.g., JSearch, Jooble, Careerjet) can replace or augment the primary without changing matching/UI. _(R-MOD; see design §1.2a)_
 8. The two-dimensional distinction (career-interest fit vs qualification fit, R4) SHALL be preserved throughout broad discovery.
 
+### R11 — Zero Operating Cost & No Surprise Charges *(new — core product requirement)*
+**User story:** As the owner, I want the app to run at $0/month and never bill me, so students can use it without me paying a subscription.
+
+1. **$0 default:** the deployed system SHALL operate at **$0 recurring cost**. No paid API plan SHALL be enabled by default. _(user decision)_
+2. **Primary free broad provider:** the primary broad-discovery source SHALL be **JSearch's free (BASIC) tier**; Adzuna's paid plan SHALL NOT be used. _(user decision)_
+3. **No silent upgrade / no overage:** the system SHALL NEVER automatically upgrade to a paid tier or take an action that incurs charges. Setup SHALL use **no credit card** on RapidAPI so overage is structurally impossible (requests over quota return `429`, not a bill). _(user decision)_
+4. **Code-level budget guard:** the backend SHALL enforce a **hard monthly and daily call budget** for any quota-limited provider; at the cap it SHALL stop calling that provider and fall back to free/keyless sources + cache — never erroring and never charging.
+5. **Efficiency requirements:** the system SHALL minimize API usage via (a) server-side TTL caching, (b) cross-field deduplication/coalescing, (c) request debounce, and (d) query minimization. _(user decision)_
+6. **Graceful quota exhaustion:** WHEN the broad provider's quota is reached THEN the system SHALL continue returning real results from free supplementary sources (Greenhouse/Lever/USAJOBS) and cache, clearly indicating broad discovery is temporarily limited. _(no fabrication — N1)_
+7. **Transparency:** the system SHALL expose current usage vs budget (e.g., a simple server metric/log) so the owner can confirm $0 status.
+8. **Modularity preserved (R-MOD):** the broad provider SHALL remain swappable so a different free source can replace JSearch later without rebuilding the app.
+
 ### R4 — Personalized Matching (Hybrid, Two-Dimensional)
 **User story:** As a student, I want each internship evaluated against my actual profile using transparent rules, with AI adding interpretation — and I want career-interest fit kept **separate** from whether I actually meet the requirements.
 
@@ -202,11 +214,16 @@ Requirements use user-story + EARS-style phrasing. "The system" = the Internship
 - [ ] **AT-19 Broad discovery is primary & map-independent:** with the employer map **empty**, a student profile still yields real internships from the broad-search provider at employers the app never enumerated (proves the map does not gate discovery). _(R10.1–R10.3)_
 - [ ] **AT-20 Employer-agnostic breadth:** a single broad search returns listings from **many distinct companies** (not a fixed shortlist), across majors (tech and non-tech profiles both produce multi-employer results). _(R10.4, R-PERS)_
 - [ ] **AT-21 No coverage overclaim:** the UI explicitly states results are real but partial ("from connected sources"), and never implies complete market coverage; no fabricated postings under any failure/empty condition. _(R10.5, N1)_
-- [ ] **AT-22 Broad provider swappable:** the broad-search provider can be swapped (e.g., Adzuna → JSearch mock) with no change to matching/ranking/UI. _(R10.7, R-MOD)_
+- [ ] **AT-22 Broad provider swappable:** the broad-search provider can be swapped (e.g., JSearch → mock/Jooble) with no change to matching/ranking/UI. _(R10.7, R-MOD)_
+- [ ] **AT-23 Budget guard enforced:** with the broad provider's monthly/daily budget set low, once the cap is hit the backend stops calling it and serves free sources + cache — proven by a test that no further JSearch call is made past the cap. _(R11.4, R11.6)_
+- [ ] **AT-24 No paid default / no overage path:** no paid plan is enabled by default; config review + test confirm the broad provider is the free tier and no code path upgrades or sends billing. _(R11.1–R11.3)_
+- [ ] **AT-25 Caching cuts calls:** a repeated/similar search within the TTL serves from cache and makes zero new broad-provider calls (measured). _(R11.5)_
+- [ ] **AT-26 Graceful quota exhaustion:** simulating a 429/at-budget state still returns real results from Greenhouse/Lever/USAJOBS + cache with an honest "broad discovery limited" notice — never fabricated listings. _(R11.6, N1)_
 
 ## 6. Resolved Decisions (from user review)
-0. **Broad discovery is the PRIMARY approach (R10):** a broad, employer-agnostic job-search API (Adzuna primary; JSearch/Jooble/Careerjet as swappable alternatives) drives discovery from the student's resume/skills/interests. Greenhouse/Lever and any employer map are **supplementary only** and never gate which employers appear. Never invent postings; never claim complete coverage. (supersedes the earlier "Greenhouse/Lever backbone" framing)
-1. **Data sources (modular multi-provider):** broad provider (Adzuna) primary; Greenhouse + Lever (keyless) + USAJOBS supplementary. One `JobProvider` interface; aggregate + normalize + dedup; providers independently toggleable; app keeps working when one fails. (see design §1, §3)
+0. **$0 operating cost (R11):** JSearch **free tier** is the primary broad provider; **Adzuna's paid plan is rejected**. No paid plan enabled by default; **no credit card** on RapidAPI so overage is impossible; code-level budget guard + caching keep usage free; graceful fallback to free sources at quota. Never auto-upgrade; never charge.
+0b. **Broad discovery is the PRIMARY approach (R10):** a broad, employer-agnostic job-search API (now **JSearch free tier**; Jooble/other free sources as swappable alternatives) drives discovery from the student's resume/skills/interests. Greenhouse/Lever and any employer map are **supplementary only** and never gate which employers appear. Never invent postings; never claim complete coverage.
+1. **Data sources (modular multi-provider):** broad provider (JSearch free) primary; Greenhouse + Lever (keyless) + USAJOBS supplementary (and load-bearing). One `JobProvider` interface; aggregate + normalize + dedup; providers independently toggleable; app keeps working when one fails or hits quota. (see design §1, §3)
 2. **Resume upload:** PDF + DOCX, in MVP, with review-and-correct before matching.
 3. **Matching:** hybrid — deterministic rules authoritative; optional AI for transferable skills, interest interpretation, and explanations; AI may never invent data.
 4. **Stack:** React + TypeScript + Vite + Tailwind + Node/Express — kept small.

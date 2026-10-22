@@ -36,6 +36,30 @@ export interface ProviderResult {
   cachedAt?: string;
 }
 
+/**
+ * A BroadSearchProvider is the PRIMARY, employer-agnostic discovery engine (R10).
+ * It performs a global keyword search spanning many employers (not per-company).
+ * JSearch (free tier) is the default implementation; it is swappable (R-MOD).
+ * Being quota-limited, it is governed by a BudgetGuard (R11).
+ */
+export interface BroadSearchProvider extends JobProvider {
+  readonly isBroad: true;
+  /** Quota-limited providers declare a budget so the guard can cap usage. */
+  readonly quotaLimited: boolean;
+}
+
+/**
+ * Hard cost-control guard (R11): enforces monthly/daily call budgets for a
+ * quota-limited provider so the app NEVER exceeds a free tier or incurs charges.
+ * When `canSpend()` is false, SearchService skips the broad provider and serves
+ * free/keyless providers + cache instead — never erroring, never charging.
+ */
+export interface BudgetGuard {
+  canSpend(providerId: ProviderId): boolean;
+  record(providerId: ProviderId): void; // called after a real (non-cached) call
+  usage(providerId: ProviderId): { monthUsed: number; dayUsed: number; monthlyCap: number; dailyCap: number };
+}
+
 /** Registry of available providers; SearchService fans out over enabled ones. */
 export interface ProviderRegistry {
   register(provider: JobProvider): void;
