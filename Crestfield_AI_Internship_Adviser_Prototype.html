@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crestfield AI Internship Adviser — Prototype (ETI 200 Sprint 4)</title>
+<style>
+  :root {
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1b2430; --muted:#5c6b7a;
+    --line:#dfe5ec; --brand:#1f5fae; --brand-ink:#0d3f80;
+    --req:#b23b2e; --req-bg:#fdecea; --pref:#6a4bb0; --pref-bg:#f1ecfb;
+    --ok:#1f7a4d; --ok-bg:#e8f5ee; --warn:#8a6d1f; --warn-bg:#fbf4e0;
+    --shadow:0 2px 10px rgba(20,40,70,.08);
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+  }
+  header.app {
+    background:var(--brand); color:#fff; padding:18px 20px;
+  }
+  header.app h1 { margin:0; font-size:1.15rem; }
+  header.app p { margin:4px 0 0; font-size:.85rem; opacity:.9; }
+  .wrap { max-width:820px; margin:0 auto; padding:20px; }
+  .card {
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow); padding:22px; margin-bottom:20px;
+  }
+  .banner {
+    background:var(--warn-bg); border:1px solid #ecd9a3; color:#5f4d16;
+    border-radius:10px; padding:10px 14px; font-size:.84rem; margin-bottom:18px;
+  }
+  .step-tag {
+    display:inline-block; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--brand-ink); background:#e9f1fb; border:1px solid #cfe0f5;
+    padding:3px 9px; border-radius:999px; margin-bottom:12px; font-weight:600;
+  }
+  h2 { font-size:1.25rem; margin:.2rem 0 .6rem; }
+  h3 { font-size:1rem; margin:1.1rem 0 .4rem; }
+  .listing-meta { color:var(--muted); font-size:.9rem; margin-bottom:12px; }
+  .listing-meta strong { color:var(--ink); }
+  ul.clean { margin:.3rem 0 .8rem; padding-left:1.2rem; }
+  ul.clean li { margin:.25rem 0; }
+  .pill {
+    display:inline-block; font-size:.7rem; font-weight:700; padding:2px 8px;
+    border-radius:999px; margin-right:6px; vertical-align:middle;
+  }
+  .pill.req { background:var(--req-bg); color:var(--req); border:1px solid #f1c3bc; }
+  .pill.pref { background:var(--pref-bg); color:var(--pref); border:1px solid #d7c9f0; }
+  .req-row { border-left:3px solid var(--req); padding:8px 12px; background:var(--req-bg); border-radius:0 8px 8px 0; margin:6px 0; }
+  .pref-row { border-left:3px solid var(--pref); padding:8px 12px; background:var(--pref-bg); border-radius:0 8px 8px 0; margin:6px 0; }
+  .evidence { font-size:.82rem; color:var(--muted); margin-top:3px; }
+  .evidence code { background:#eef1f5; padding:1px 5px; border-radius:4px; color:#33475b; }
+  .uncertain { background:var(--warn-bg); border:1px dashed #d9c488; border-radius:8px; padding:10px 12px; font-size:.86rem; margin:10px 0; }
+  .field { margin:14px 0; }
+  .field label { display:block; font-weight:600; margin-bottom:6px; font-size:.92rem; }
+  .field .hint { font-weight:400; color:var(--muted); font-size:.82rem; }
+  textarea, input[type=text] {
+    width:100%; padding:10px; border:1px solid var(--line); border-radius:8px;
+    font-family:inherit; font-size:.92rem; resize:vertical;
+  }
+  .choices { display:flex; gap:10px; flex-wrap:wrap; }
+  .choice {
+    flex:1 1 150px; border:1.5px solid var(--line); border-radius:10px; padding:12px;
+    cursor:pointer; background:#fff; text-align:center; transition:.12s;
+  }
+  .choice:hover { border-color:var(--brand); }
+  .choice input { margin-right:6px; }
+  .choice.sel { border-color:var(--brand); background:#eef5ff; }
+  .choice b { display:block; font-size:.95rem; }
+  .choice span { font-size:.78rem; color:var(--muted); }
+  .range-row { display:flex; align-items:center; gap:12px; }
+  .range-row input[type=range] { flex:1; }
+  .range-val { font-weight:700; min-width:42px; text-align:right; }
+  button.primary {
+    background:var(--brand); color:#fff; border:none; border-radius:9px;
+    padding:12px 20px; font-size:.95rem; font-weight:600; cursor:pointer;
+  }
+  button.primary:hover { background:var(--brand-ink); }
+  button.ghost {
+    background:#fff; color:var(--brand-ink); border:1.5px solid var(--brand);
+    border-radius:9px; padding:10px 16px; font-size:.9rem; font-weight:600; cursor:pointer;
+  }
+  .row-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .hidden { display:none; }
+  .progress { font-size:.8rem; color:var(--muted); margin-bottom:8px; }
+  .locked-note { font-size:.8rem; color:var(--ok); background:var(--ok-bg); border:1px solid #bfe3cd; padding:8px 12px; border-radius:8px; margin:12px 0; }
+  table.summary { width:100%; border-collapse:collapse; font-size:.85rem; margin-top:10px; }
+  table.summary th, table.summary td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  table.summary th { background:#f0f4f9; }
+  footer { text-align:center; color:var(--muted); font-size:.78rem; padding:20px; }
+  .legend { font-size:.82rem; color:var(--muted); margin:8px 0 0; }
+  .err { color:var(--req); font-size:.82rem; margin-top:6px; }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>Crestfield AI Internship Adviser</h1>
+  <p>Adviser-mode prototype · ETI 200 Sprint 4 · local test (no live data, no auto-apply)</p>
+</header>
+
+<div class="wrap">
+
+  <div class="banner" id="integrityBanner">
+    <strong>Prototype notice.</strong> This is a local usability study with a
+    <strong>fictional</strong> internship listing. It does <strong>not</strong> use live
+    job data, APIs, paid services, or keys, and it <strong>never submits any application</strong>.
+    The adviser here is <em>scripted</em>, not an AI model. No match percentage is shown.
+    Your responses stay in this browser tab until you choose to download them.
+  </div>
+
+  <!-- ============ INTRO ============ -->
+  <section class="card" id="introView">
+    <span class="step-tag">Welcome</span>
+    <h2>Can you tell required from preferred qualifications?</h2>
+    <p>You'll look at a fictional internship posting and decide what you'd do:
+      <strong>apply</strong>, <strong>research more</strong>, or <strong>skip</strong>.
+      You'll do this for <strong>two conditions</strong>:</p>
+    <ul class="clean">
+      <li><b>Condition A — Listing only.</b> You see just the posting and decide.</li>
+      <li><b>Condition B — Listing + Adviser guidance.</b> You see the same posting, then
+        adviser guidance that separates <span class="pill req">REQUIRED</span> from
+        <span class="pill pref">PREFERRED</span> qualifications with explicit evidence and
+        notes on what is uncertain.</li>
+    </ul>
+    <p class="muted">In each condition your <strong>first decision is saved before any guidance
+      is shown</strong>, so we can see whether guidance changes your thinking. There are no
+      right answers being graded — we're testing the interface.</p>
+    <div class="field">
+      <label for="participantId">Optional participant label <span class="hint">(e.g., "P1" — no personal info needed)</span></label>
+      <input type="text" id="participantId" placeholder="P1" />
+    </div>
+    <div class="row-actions">
+      <button class="primary" id="startBtn">Start →</button>
+    </div>
+  </section>
+
+  <!-- ============ LISTING-ONLY VIEW ============ -->
+  <section class="card hidden" id="listingView">
+    <div class="progress" id="progressListing"></div>
+    <span class="step-tag">Step 1 · The posting</span>
+    <h2 id="listingTitle"></h2>
+    <div class="listing-meta" id="listingMeta"></div>
+    <div id="listingBody"></div>
+    <p class="legend">This is the raw posting text only. No analysis is shown yet.</p>
+
+    <h3>Your decision (saved before any guidance)</h3>
+    <div class="choices" id="choicesA"></div>
+    <div class="err hidden" id="errA"></div>
+
+    <div class="field" style="margin-top:16px;">
+      <label for="confA">How confident are you in this decision? <span class="hint">0 = not at all, 100 = very</span></label>
+      <div class="range-row">
+        <input type="range" id="confA" min="0" max="100" value="50" />
+        <span class="range-val" id="confAVal">50</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="reasonA">Briefly, why? <span class="hint">What made you choose that?</span></label>
+      <textarea id="reasonA" rows="3" placeholder="e.g., I think I meet most of what they ask for..."></textarea>
+    </div>
+
+    <div class="row-actions">
+      <button class="primary" id="saveAbtn">Save my decision &amp; show adviser guidance →</button>
+    </div>
+  </section>
+
+  <!-- ============ ADVISER GUIDANCE VIEW ============ -->
+  <section class="card hidden" id="adviserView">
+    <div class="locked-note" id="lockedNote"></div>
+    <span class="step-tag">Step 2 · Adviser guidance</span>
+    <h2>Adviser guidance — required vs preferred</h2>
+    <p class="muted">The adviser organizes the <em>same posting text</em> into what is
+      <span class="pill req">REQUIRED</span> (stated as mandatory) versus
+      <span class="pill pref">PREFERRED</span> ("nice to have"). Each line quotes the posting
+      as evidence. The adviser does <strong>not</strong> know your background and does
+      <strong>not</strong> score you — it only clarifies the posting.</p>
+
+    <h3>Required qualifications</h3>
+    <div id="reqList"></div>
+    <h3>Preferred qualifications</h3>
+    <div id="prefList"></div>
+
+    <div class="uncertain" id="uncertaintyBox"></div>
+
+    <h3>Reconsider your decision</h3>
+    <p class="muted">Now that required and preferred are separated, what would you do?
+      It's fine to keep your original choice.</p>
+    <div class="choices" id="choicesB"></div>
+    <div class="err hidden" id="errB"></div>
+
+    <div class="field" style="margin-top:16px;">
+      <label for="confB">Confidence now? <span class="hint">0–100</span></label>
+      <div class="range-row">
+        <input type="range" id="confB" min="0" max="100" value="50" />
+        <span class="range-val" id="confBVal">50</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="reasonB">Why? <span class="hint">Did the required/preferred split change anything?</span></label>
+      <textarea id="reasonB" rows="3" placeholder="e.g., I realized two things I lack are only 'preferred', so..."></textarea>
+    </div>
+
+    <h3>Feedback on the adviser (this condition)</h3>
+    <div class="field">
+      <label for="clearQ">Was the required-vs-preferred distinction clear?</label>
+      <div class="choices" id="clearChoices"></div>
+    </div>
+    <div class="field">
+      <label for="feedback">Any comments on the guidance? <span class="hint">optional</span></label>
+      <textarea id="feedback" rows="3" placeholder="What helped or confused you?"></textarea>
+    </div>
+
+    <div class="row-actions">
+      <button class="primary" id="nextBtn">Save &amp; continue →</button>
+    </div>
+  </section>
+
+  <!-- ============ SUMMARY VIEW ============ -->
+  <section class="card hidden" id="summaryView">
+    <span class="step-tag">Done</span>
+    <h2>Session complete</h2>
+    <p>All responses below are stored <strong>only in this browser tab</strong>. Download them
+      as a JSON file for your Sprint 4 writeup. Nothing was sent anywhere and no application
+      was submitted.</p>
+    <div id="summaryTableWrap"></div>
+    <div class="row-actions">
+      <button class="primary" id="downloadBtn">Download responses (JSON)</button>
+      <button class="ghost" id="restartBtn">Run another participant</button>
+    </div>
+    <p class="muted" style="margin-top:14px;">Reminder: these are <strong>design-test</strong>
+      responses collected by you during development. This prototype has <strong>not</strong>
+      been tested with real external users.</p>
+  </section>
+
+  <footer>
+    Crestfield AI Internship Adviser · scripted prototype · no live APIs · no auto-apply ·
+    aligns with spec R4.3 / R5 (required vs preferred, evidence-based) &amp; R8 (student control).
+  </footer>
+</div>
+
+<script>
+/* =========================================================================
+   Crestfield AI Internship Adviser — scripted prototype
+   - No network, no APIs, no keys. Pure client-side.
+   - A single FICTIONAL listing with hand-authored required/preferred split.
+   - The "adviser" is a static script, not a model. No match percentage.
+   - First decision per condition is locked before guidance is revealed.
+   ========================================================================= */
+
+/* ---- The fictional listing (clearly labeled fictional) ---- */
+const LISTING = {
+  title: "Marketing & Communications Intern (Summer) — Crestfield Community Arts Center",
+  org: "Crestfield Community Arts Center  (FICTIONAL — for usability testing)",
+  location: "Harrisburg, PA · On-site, with 1 remote day/week",
+  term: "Summer internship · ~20 hrs/week · paid stipend",
+  // Raw posting paragraphs, exactly as a student would read them.
+  body: [
+    "Crestfield Community Arts Center is seeking a Marketing & Communications Intern to help promote our summer programming. You'll draft social posts, help write our monthly newsletter, and support event photography.",
+    "What you'll do: schedule and publish social media content; help maintain our events calendar; assist at 2–3 evening events per month; track basic engagement numbers in a shared spreadsheet.",
+    "Requirements: Applicants must be currently enrolled undergraduates. You must be able to work on-site in Harrisburg and attend some evening events. Strong written communication in English is required. Reliable, organized, and comfortable meeting weekly deadlines.",
+    "Preferred: Experience with Canva or similar design tools is a plus. Familiarity with Instagram and TikTok analytics preferred. Coursework in marketing, communications, or a related field is nice to have. Basic photography skills are a bonus.",
+    "To apply, send a short note and any writing or social media samples. We review applications on a rolling basis."
+  ],
+  // Hand-authored, evidence-cited breakdown. Every item quotes the posting text above.
+  required: [
+    { text:"Currently enrolled undergraduate", evidence:"\"Applicants must be currently enrolled undergraduates.\"" },
+    { text:"Able to work on-site in Harrisburg", evidence:"\"You must be able to work on-site in Harrisburg...\"" },
+    { text:"Available for some evening events", evidence:"\"...and attend some evening events.\"" },
+    { text:"Strong written communication in English", evidence:"\"Strong written communication in English is required.\"" },
+    { text:"Organized; can meet weekly deadlines", evidence:"\"Reliable, organized, and comfortable meeting weekly deadlines.\"" }
+  ],
+  preferred: [
+    { text:"Canva or similar design tools", evidence:"\"Experience with Canva or similar design tools is a plus.\"" },
+    { text:"Instagram / TikTok analytics", evidence:"\"Familiarity with Instagram and TikTok analytics preferred.\"" },
+    { text:"Marketing/communications coursework", evidence:"\"Coursework in marketing, communications, or a related field is nice to have.\"" },
+    { text:"Basic photography skills", evidence:"\"Basic photography skills are a bonus.\"" }
+  ],
+  // Honest uncertainty the adviser surfaces instead of guessing.
+  uncertainty: [
+    "The posting does not state the exact stipend amount or weekly schedule beyond \"~20 hrs/week\" — treat those as unknown, not assumed.",
+    "\"Related field\" for coursework is not defined by the employer. The adviser will not guess whether your major counts; that's a judgment for you or the employer.",
+    "The adviser is reading only this text. It cannot confirm anything the posting doesn't say, and it does not know your qualifications."
+  ]
+};
+
+const DECISION_OPTIONS = [
+  { v:"apply",    label:"Apply",        desc:"I'd submit an application" },
+  { v:"research", label:"Research more", desc:"I'd look into it before deciding" },
+  { v:"skip",     label:"Skip",          desc:"I'd pass on this one" }
+];
+const CLARITY_OPTIONS = [
+  { v:"clear",     label:"Clear" },
+  { v:"somewhat",  label:"Somewhat" },
+  { v:"unclear",   label:"Unclear" }
+];
+
+/* Two conditions. Condition A = listing only (no guidance before first decision).
+   Condition B = listing + adviser guidance. In BOTH, the first decision is saved
+   before guidance is revealed; Condition A simply has no guidance step beyond the
+   contrast, while Condition B reveals the required/preferred adviser. */
+const CONDITIONS = [
+  { key:"A", label:"Condition A — Listing only", showAdviser:false },
+  { key:"B", label:"Condition B — Listing + adviser guidance", showAdviser:true }
+];
+
+/* ---- State ---- */
+const session = { participant:"", startedAt:null, conditions:[] };
+let condIdx = 0;
+let current = null; // working record for the active condition
+
+/* ---- Helpers ---- */
+const $ = (id) => document.getElementById(id);
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function renderChoiceGroup(containerId, options, name, onPick){
+  const c = $(containerId); c.innerHTML = "";
+  options.forEach(o => {
+    const el = document.createElement('label');
+    el.className = 'choice';
+    el.innerHTML = `<input type="radio" name="${name}" value="${o.v}" />
+      <b>${esc(o.label)}</b>${o.desc ? `<span>${esc(o.desc)}</span>` : ''}`;
+    el.querySelector('input').addEventListener('change', () => {
+      [...c.children].forEach(ch => ch.classList.remove('sel'));
+      el.classList.add('sel');
+      onPick(o.v);
+    });
+    c.appendChild(el);
+  });
+}
+function getChecked(name){
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+
+/* ---- Render the listing (Step 1) ---- */
+function renderListing(){
+  $('listingTitle').textContent = LISTING.title;
+  $('listingMeta').innerHTML =
+    `<strong>${esc(LISTING.org)}</strong><br>${esc(LISTING.location)}<br>${esc(LISTING.term)}`;
+  $('listingBody').innerHTML = LISTING.body.map(p => `<p>${esc(p)}</p>`).join("");
+}
+
+/* ---- Render adviser guidance (Step 2) ---- */
+function renderAdviser(){
+  $('reqList').innerHTML = LISTING.required.map(r =>
+    `<div class="req-row"><span class="pill req">REQUIRED</span> ${esc(r.text)}
+       <div class="evidence">Evidence from posting: <code>${esc(r.evidence)}</code></div></div>`
+  ).join("");
+  $('prefList').innerHTML = LISTING.preferred.map(p =>
+    `<div class="pref-row"><span class="pill pref">PREFERRED</span> ${esc(p.text)}
+       <div class="evidence">Evidence from posting: <code>${esc(p.evidence)}</code></div></div>`
+  ).join("");
+  $('uncertaintyBox').innerHTML =
+    `<strong>What the adviser is unsure about (and will not guess):</strong>
+     <ul class="clean">${LISTING.uncertainty.map(u => `<li>${esc(u)}</li>`).join("")}</ul>`;
+}
+
+/* ---- Flow ---- */
+function beginCondition(){
+  const cond = CONDITIONS[condIdx];
+  current = {
+    condition: cond.key,
+    conditionLabel: cond.label,
+    firstDecision:null, firstConfidence:null, firstReason:null, firstDecisionAt:null,
+    guidanceShown:false,
+    revisedDecision:null, revisedConfidence:null, revisedReason:null,
+    clarity:null, feedback:null, completedAt:null
+  };
+  // reset listing view inputs
+  renderListing();
+  $('progressListing').textContent = `${cond.label}  (condition ${condIdx+1} of ${CONDITIONS.length})`;
+  renderChoiceGroup('choicesA', DECISION_OPTIONS, 'decA_'+cond.key, ()=>{ $('errA').classList.add('hidden'); });
+  $('confA').value = 50; $('confAVal').textContent = "50";
+  $('reasonA').value = "";
+  hide('introView'); hide('adviserView'); hide('summaryView');
+  show('listingView');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function saveFirstDecision(){
+  const dec = getChecked('decA_'+CONDITIONS[condIdx].key);
+  if(!dec){
+    const e=$('errA'); e.textContent="Please choose apply, research, or skip before continuing."; e.classList.remove('hidden');
+    return;
+  }
+  // LOCK the first decision BEFORE any guidance is revealed.
+  current.firstDecision = dec;
+  current.firstConfidence = Number($('confA').value);
+  current.firstReason = $('reasonA').value.trim();
+  current.firstDecisionAt = new Date().toISOString();
+
+  const cond = CONDITIONS[condIdx];
+  if(cond.showAdviser){
+    current.guidanceShown = true;
+    renderAdviser();
+    $('lockedNote').textContent =
+      `Saved: your first decision was "${current.firstDecision}" (confidence ${current.firstConfidence}). ` +
+      `It is locked. Guidance is now shown so we can see if it changes your view.`;
+    // default revised = same as first (participant may change)
+    renderChoiceGroup('choicesB', DECISION_OPTIONS, 'decB_'+cond.key, ()=>{ $('errB').classList.add('hidden'); });
+    renderChoiceGroup('clearChoices', CLARITY_OPTIONS, 'clar_'+cond.key, ()=>{});
+    $('confB').value = current.firstConfidence; $('confBVal').textContent = String(current.firstConfidence);
+    $('reasonB').value = ""; $('feedback').value = "";
+    hide('listingView'); show('adviserView');
+    window.scrollTo({top:0,behavior:'smooth'});
+  } else {
+    // Condition A: no adviser. Record and move on.
+    current.completedAt = new Date().toISOString();
+    session.conditions.push(current);
+    advanceCondition();
+  }
+}
+
+function saveAdviserStep(){
+  const cond = CONDITIONS[condIdx];
+  const dec = getChecked('decB_'+cond.key);
+  if(!dec){
+    const e=$('errB'); e.textContent="Please choose your decision after seeing the guidance."; e.classList.remove('hidden');
+    return;
+  }
+  current.revisedDecision = dec;
+  current.revisedConfidence = Number($('confB').value);
+  current.revisedReason = $('reasonB').value.trim();
+  current.clarity = getChecked('clar_'+cond.key);
+  current.feedback = $('feedback').value.trim();
+  current.completedAt = new Date().toISOString();
+  session.conditions.push(current);
+  advanceCondition();
+}
+
+function advanceCondition(){
+  condIdx++;
+  if(condIdx < CONDITIONS.length){
+    beginCondition();
+  } else {
+    renderSummary();
+  }
+}
+
+function renderSummary(){
+  hide('listingView'); hide('adviserView'); show('summaryView');
+  let rows = session.conditions.map(c => `
+    <tr>
+      <td>${esc(c.conditionLabel)}</td>
+      <td>${esc(c.firstDecision)} <span class="muted">(conf ${c.firstConfidence})</span></td>
+      <td>${c.guidanceShown ? esc(c.revisedDecision||'—')+` <span class="muted">(conf ${c.revisedConfidence})</span>` : '<span class="muted">n/a (no guidance)</span>'}</td>
+      <td>${c.guidanceShown ? esc(c.clarity||'—') : '<span class="muted">n/a</span>'}</td>
+    </tr>`).join("");
+  $('summaryTableWrap').innerHTML = `
+    <table class="summary">
+      <thead><tr><th>Condition</th><th>First decision (locked)</th><th>After guidance</th><th>Required/preferred clarity</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function downloadJSON(){
+  session.participant = $('participantId').value.trim() || "(unlabeled)";
+  const blob = new Blob([JSON.stringify(session, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().replace(/[:.]/g,'-');
+  a.href = url; a.download = `crestfield_adviser_session_${stamp}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ---- Wire up ---- */
+$('confA').addEventListener('input', e => $('confAVal').textContent = e.target.value);
+$('confB').addEventListener('input', e => $('confBVal').textContent = e.target.value);
+$('startBtn').addEventListener('click', () => {
+  session.participant = $('participantId').value.trim() || "(unlabeled)";
+  session.startedAt = new Date().toISOString();
+  condIdx = 0; session.conditions = [];
+  beginCondition();
+});
+$('saveAbtn').addEventListener('click', saveFirstDecision);
+$('nextBtn').addEventListener('click', saveAdviserStep);
+$('downloadBtn').addEventListener('click', downloadJSON);
+$('restartBtn').addEventListener('click', () => {
+  session.conditions = []; condIdx = 0;
+  $('participantId').value = "";
+  hide('summaryView'); show('introView');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "ai-internship-finder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AI-powered internship discovery and personalized career matching for college students.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "feasibility": "node phase0/feasibility.mjs",
+    "verify:employers": "node phase0/verify-employers.mjs",
+    "phase0": "npm run feasibility && npm run verify:employers"
+  },
+  "license": "MIT"
+}
