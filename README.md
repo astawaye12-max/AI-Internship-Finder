@@ -4,6 +4,12 @@ How do students decide whether to apply when they meet some of the qualification
 
 [View the prototype source](https://github.com/astawaye12-max/AI-Internship-Finder/blob/spec/internship-finder/Crestfield_AI_Internship_Adviser_Prototype.html) · [Explore the project files](https://github.com/astawaye12-max/AI-Internship-Finder/tree/spec/internship-finder) · [Inspect the job source tests](https://github.com/astawaye12-max/AI-Internship-Finder/tree/spec/internship-finder/phase0)
 
+## Screenshot of the original prototype
+
+![Original Crestfield AI Internship Adviser prototype showing a sample internship listing, scripted adviser guidance, and a decision feedback form](https://github.com/user-attachments/assets/c508d32f-1f0b-45e8-9d5d-6f27e1615ba4)
+
+*Original ETI 200 coursework prototype, October 2026. The interface demonstrates a fictional internship listing, required versus preferred qualifications, adviser guidance, and a student decision form. This early version uses scripted guidance rather than a live AI model or live job data.*
+
 ## Try the prototype
 
 1. Open the prototype source above, download the raw HTML file and open it in a browser.
